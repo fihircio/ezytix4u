@@ -13,3 +13,9 @@ npm-debug.log
 yarn-error.log
 /.idea
 /.vscode
+
+# local secrets / production data — never commit
+.env.*
+!.env.example
+*.sql
+buildrailway.log
