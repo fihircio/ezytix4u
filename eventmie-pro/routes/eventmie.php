@@ -43,7 +43,7 @@ Route::get('/assets/js/eventmie_lang', function () {
 })->name('eventmie.eventmie_lang');
 
 /* set local timezone */
-Route::post('/set/local_timezone', function (\Illuminate\Http\Request $request) {
+Route::post('/set/local_timezone', function (\Illuminate\Http\Request $request) use ($hasSettingsTable) {
    
     if($hasSettingsTable)
     {   
@@ -70,7 +70,9 @@ Route::get('frontend-assets', $namespace.'\EventmieController@assets')->name('ev
 Route::post('/ai/generate', [AiController::class, 'generate'])->name('eventmie.ai_generate');
 
 /* Auth */
-Auth::routes();
+// Auth::routes() registered laravel/ui routes pointing at App\Http\Controllers\Auth\*, which
+// do not exist in this app, shadowing the package login/logout routes (POST /logout -> 500).
+// The package registers its own login/register/password routes below.
 
 // Login
 Route::get('login', $namespace.'\Auth\LoginController@showLoginForm')->name('eventmie.login');
