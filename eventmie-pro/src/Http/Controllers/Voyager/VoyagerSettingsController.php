@@ -23,7 +23,7 @@ class VoyagerSettingsController extends BaseVoyagerSettingsController
             "$route_name.update",
         ];
 
-        if (!config('voyager.pkg_dev_mode')) 
+        if (!config('voyager.pkg_dev_mode') && \Route::current() !== null) 
         {
             if(! in_array(\Route::current()->getName(), $enable_routes))
             {

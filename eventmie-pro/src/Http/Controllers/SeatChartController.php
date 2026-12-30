@@ -6,6 +6,8 @@ use Carbon\Carbon;
 use Illuminate\Http\Response;
 use Classiebit\Eventmie\Models\Seatchart;
 use Classiebit\Eventmie\Models\Ticket;
+use Classiebit\Eventmie\Models\Event;
+use Illuminate\Support\Facades\Auth;
 
 class SeatChartController extends Controller
 {
@@ -24,6 +26,27 @@ class SeatChartController extends Controller
         $this->middleware('auth');
 
     }
+
+    /**
+     * Whether the signed-in user may manage the seating chart of a ticket:
+     * admins, or the owner of the ticket's event.
+     */
+    protected function canManageTicket($ticket_id)
+    {
+        if (Auth::user() && Auth::user()->hasRole('admin'))
+            return true;
+
+        $ticket = Ticket::where(['id' => $ticket_id])->first();
+        if (empty($ticket))
+            return false;
+
+        return Event::where(['id' => $ticket->event_id, 'user_id' => Auth::id()])->exists();
+    }
+
+    protected function unauthorizedJson()
+    {
+        return response()->json(['status' => false, 'error' => __('eventmie-pro::em.unauthorized')], Response::HTTP_FORBIDDEN);
+    }
     
     public function upload_seatchart(Request  $request)
     {
@@ -33,6 +56,12 @@ class SeatChartController extends Controller
             'event_id'    => 'required|numeric|gt:0',
             'ticket_id'   =>  'required|numeric|gt:0',
         ]);
+
+        // ownership: only the event owner (or admin) may upload its seating chart
+        $event  = Event::where(['id' => $request->event_id, 'user_id' => Auth::id()])->first();
+        $ticket = Ticket::where(['id' => $request->ticket_id, 'event_id' => $request->event_id])->first();
+        if ((empty($event) && !Auth::user()->hasRole('admin')) || empty($ticket))
+            return $this->unauthorizedJson();
 
         $path            = 'seatschart/'.Carbon::now()->format('FY').'/';
 
@@ -84,6 +113,9 @@ class SeatChartController extends Controller
 
         if(empty($ticket))
             return response()->json(['status' => false, 'error' => __('eventmie-pro::em.ticket_not_found')]);
+
+        if (!$this->canManageTicket($ticket->id))
+            return $this->unauthorizedJson();
             
         if(empty($ticket->seatchart))
             return response()->json(['status' => false, 'error' => __('eventmie-pro::em.seatchart_not_found')]);

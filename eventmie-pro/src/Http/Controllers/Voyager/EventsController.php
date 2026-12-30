@@ -32,7 +32,7 @@ class EventsController extends VoyagerBaseController
             "$route_name.index", 
             "$route_name.destroy",
         ];
-        if(! in_array(\Route::current()->getName(), $enable_routes))
+        if(\Route::current() !== null && ! in_array(\Route::current()->getName(), $enable_routes))
         {
             return redirect()
             ->route("voyager.events.index")

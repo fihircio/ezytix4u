@@ -93,6 +93,28 @@ class SeatsController extends Controller
     }
 
 
+
+    /**
+     * Whether the signed-in user may manage seats for a ticket:
+     * admins, or the owner of the ticket's event.
+     */
+    protected function canManageTicket($ticket_id)
+    {
+        if (Auth::user() && Auth::user()->hasRole('admin'))
+            return true;
+
+        $ticket = Ticket::where(['id' => $ticket_id])->first();
+        if (empty($ticket))
+            return false;
+
+        return Event::where(['id' => $ticket->event_id, 'user_id' => Auth::id()])->exists();
+    }
+
+    protected function unauthorizedJson()
+    {
+        return response()->json(['status' => false, 'error' => __('eventmie-pro::em.unauthorized')], Response::HTTP_FORBIDDEN);
+    }
+
     /**
      *  delete seat
      */
@@ -108,6 +130,10 @@ class SeatsController extends Controller
         
        if(empty($seat))
             return response()->json(['status' => false, 'error' => __('eventmie-pro::em.seat_not_found')]);
+
+        // ownership: only the event owner (or admin) may delete seats, and the seat must belong to the ticket
+        if ($seat->ticket_id != $request->ticket_id || !$this->canManageTicket($request->ticket_id))
+            return $this->unauthorizedJson();
             
         // seat will be not deleted if have bookings
        if($seat->attendees->isNotEmpty())
@@ -136,11 +162,14 @@ class SeatsController extends Controller
             'ticket_id'      => 'required|numeric|gt:0',
         ]);
 
+        if (!$this->canManageTicket($request->ticket_id))
+            return $this->unauthorizedJson();
+
         $params = [
             'status' => 0
         ];
 
-        Seat::where(['id'=> $request->seat_id])->update($params);
+        Seat::where(['id'=> $request->seat_id, 'ticket_id' => $request->ticket_id])->update($params);
 
         $ticket     = Ticket::with(['seatchart', 
                             'seatchart.seats'  => function ($query) {
@@ -162,11 +191,14 @@ class SeatsController extends Controller
             'ticket_id'      => 'required|numeric|gt:0',
         ]);
 
+        if (!$this->canManageTicket($request->ticket_id))
+            return $this->unauthorizedJson();
+
         $params = [
             'status' => 1
         ];
 
-        Seat::where(['id'=> $request->seat_id])->update($params);
+        Seat::where(['id'=> $request->seat_id, 'ticket_id' => $request->ticket_id])->update($params);
 
         $ticket     = Ticket::with(['seatchart', 
                             'seatchart.seats'  => function ($query) {
@@ -186,6 +218,9 @@ class SeatsController extends Controller
         $request->validate([
             'ticket_id'      => 'required|numeric|gt:0',
         ]);
+
+        if (!$this->canManageTicket($request->ticket_id))
+            return $this->unauthorizedJson();
 
        $s = Seat::where(['ticket_id'=> $request->ticket_id])->delete();
 
