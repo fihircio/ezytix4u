@@ -73,7 +73,7 @@
                                         @foreach ($categoriesMenu as $val)
                                             <li>
                                                 <a class="dropdown-item"
-                                                    href="{{ route('eventmie.events_index', ['category' => urlencode($val->name)]) }}">
+                                                    href="{{ route('eventmie.events_index', ['category' => $val->name]) }}">
                                                     {{ $val->name }}
                                                 </a>
 

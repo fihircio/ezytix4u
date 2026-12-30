@@ -289,8 +289,9 @@
                                 <div class="row" v-if="!login_user_id">
                                     <div class="col-12">
                                         <div class="w-100 mb-3" >
-                                            <div class="alert alert-danger">
+                                            <div class="alert alert-warning">
                                                 {{ trans('em.please_login_signup') }}
+                                                <p class="small text-muted mb-0">You will return to this event after signing in.</p>
                                             </div>
                                         </div>
                                     </div>
@@ -312,6 +313,27 @@
                                             <!-- Paid -->
                                             <div class="d-block my-3 pl-3" v-else-if="(parseFloat(total) - parseFloat(promocode_reward)).toFixed(2) > 0">
                                                 
+                                                <!-- Local methods first: FPX / Online Banking, Card, e-Wallet -->
+                                                <div class="radio-inline" v-if="is_admin <= 0 && is_billplz > 0">
+                                                    <input type="radio" class="custom-control-input" id="payment_method_billplz" name="payment_method" v-model="payment_method" value="2">
+                                                    <label class="custom-control-label" for="payment_method_billplz">  &nbsp;<i class="fas fa-money-bill-wave"></i> FPX / Online Banking <small class="text-muted">Billplz</small></label>
+                                                </div>
+
+                                                <div class="radio-inline" v-if="is_admin <= 0 && is_toyyibpay > 0">
+                                                    <input type="radio" class="custom-control-input" id="payment_method_toyyibpay" name="payment_method" v-model="payment_method" value="10">
+                                                    <label class="custom-control-label" for="payment_method_toyyibpay">  &nbsp;<i class="fa-regular fa-money-bill-wave"></i> FPX / Online Banking <small class="text-muted">ToyyibPay</small></label>
+                                                </div>
+
+                                                <div class="radio-inline" v-if="is_admin <= 0 && is_chipin > 0">
+                                                    <input type="radio" class="custom-control-input" id="payment_method_chipin" name="payment_method" v-model="payment_method" value="11">
+                                                    <label class="custom-control-label" for="payment_method_chipin">  &nbsp;<i class="fas fa-credit-card"></i> FPX / Card / e-Wallet <small class="text-muted">Chip-in</small></label>
+                                                </div>
+
+                                                <div class="radio-inline" v-if="is_admin <= 0 && is_stripe > 0">
+                                                    <input type="radio" class="custom-control-input" id="payment_method_stripe" name="payment_method" v-model="payment_method" value="12">
+                                                    <label class="custom-control-label" for="payment_method_stripe">  &nbsp;<i class="fab fa-stripe"></i> Card <small class="text-muted">Stripe</small></label>
+                                                </div>
+
                                                 <!-- For Organizer & Customer -->
                                                 <div class="radio-inline" v-if="is_admin <= 0 && is_paypal > 0">
                                                     <input type="radio" class="custom-control-input" id="payment_method_paypal" name="payment_method" v-model="payment_method" value="1" >
@@ -320,27 +342,7 @@
 
                                                 <div class="radio-inline" v-if="is_admin <= 0 && is_usaepay > 0">
                                                     <input type="radio" class="custom-control-input" id="payment_method_usaepay" name="payment_method" v-model="payment_method" value="9" >
-                                                    <label class="custom-control-label" for="payment_method_usaepay"> &nbsp;<i class="fa-regular fa-credit-card"></i> USAePay</label>
-                                                </div>
-
-                                                <div class="radio-inline" v-if="is_admin <= 0 && is_billplz > 0">
-                                                    <input type="radio" class="custom-control-input" id="payment_method_billplz" name="payment_method" v-model="payment_method" value="2">
-                                                    <label class="custom-control-label" for="payment_method_billplz">  &nbsp;<i class="fas fa-money-bill-wave"></i> Billplz</label> 
-                                                </div>
-
-                                                <div class="radio-inline" v-if="is_admin <= 0 && is_toyyibpay > 0">
-                                                    <input type="radio" class="custom-control-input" id="payment_method_toyyibpay" name="payment_method" v-model="payment_method" value="10">
-                                                    <label class="custom-control-label" for="payment_method_toyyibpay">  &nbsp;<i class="fa-regular fa-money-bill-wave"></i> Toyyibpay</label>
-                                                </div>
-
-                                                <div class="radio-inline" v-if="is_admin <= 0 && is_chipin > 0">
-                                                    <input type="radio" class="custom-control-input" id="payment_method_chipin" name="payment_method" v-model="payment_method" value="11">
-                                                    <label class="custom-control-label" for="payment_method_chipin">  &nbsp;<i class="fas fa-credit-card"></i> Chipin</label>
-                                                </div>
-
-                                                <div class="radio-inline" v-if="is_admin <= 0 && is_stripe > 0">
-                                                    <input type="radio" class="custom-control-input" id="payment_method_stripe" name="payment_method" v-model="payment_method" value="12">
-                                                    <label class="custom-control-label" for="payment_method_stripe">  &nbsp;<i class="fab fa-stripe"></i> Stripe</label>
+                                                    <label class="custom-control-label" for="payment_method_usaepay"> &nbsp;<i class="fa-regular fa-credit-card"></i> Card <small class="text-muted">USAePay</small></label>
                                                 </div>
                     
                                                 <!-- For Admin & Organizer & Customer -->

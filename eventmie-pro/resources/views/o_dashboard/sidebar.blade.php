@@ -21,27 +21,18 @@
                 </li>
 
                 <li class="nav-item tooltip-custom">
-                    <a class="nav-link {{ Route::currentRouteName() == 'eventmie.luckyDraw' ? 'active' : '' }}"
-                        href="{{ route('eventmie.luckydraw_index') }}" title="@lang('eventmie-pro::em.lucky_draw')">
-                        <span class="nav-icon"><i class="fas fa-gift"></i></span>
-                        <span class="tooltiptext">@lang('eventmie-pro::em.lucky_draw')</span>
+                    <a class="nav-link {{ Route::currentRouteName() == 'eventmie.obookings_index' ? 'active' : '' }}"
+                        href="{{ route('eventmie.obookings_index') }}" title="@lang('eventmie-pro::em.mybookings')">
+                        <span class="nav-icon"><i class="fas fa-money-check-alt"></i></span>
+                        <span class="tooltiptext">@lang('eventmie-pro::em.mybookings')</span>
                     </a>
-                </li> 
+                </li>
 
                 <li class="nav-item tooltip-custom">
                     <a class="nav-link {{ Route::currentRouteName() == 'eventmie.ticket_scan' ? 'active' : '' }}"
                         href="{{ route('eventmie.ticket_scan') }}" title="@lang('eventmie-pro::em.scan_ticket')">
                         <span class="nav-icon"><i class="fas fa-qrcode"></i></span>
                         <span class="tooltiptext">@lang('eventmie-pro::em.scan_ticket')</span>
-                    </a>
-                </li>
-
-
-                <li class="nav-item tooltip-custom">
-                    <a class="nav-link {{ Route::currentRouteName() == 'eventmie.obookings_index' ? 'active' : '' }}"
-                        href="{{ route('eventmie.obookings_index') }}" title="@lang('eventmie-pro::em.mybookings')">
-                        <span class="nav-icon"><i class="fas fa-money-check-alt"></i></span>
-                        <span class="tooltiptext">@lang('eventmie-pro::em.mybookings')</span>
                     </a>
                 </li>
 
@@ -54,6 +45,14 @@
                 </li>
 
                 <li class="nav-item tooltip-custom">
+                    <a class="nav-link {{ Route::currentRouteName() == 'eventmie.myvenues.index' ? 'active' : '' }}"
+                        href="{{ route('eventmie.myvenues.index') }}" title="@lang('eventmie-pro::em.myvenues')">
+                        <span class="nav-icon"><i class="fas fa-map-location"></i></span>
+                        <span class="tooltiptext">@lang('eventmie-pro::em.myvenues')</span>
+                    </a>
+                </li>
+
+                <li class="nav-item tooltip-custom">
                     <a class="nav-link {{ Route::currentRouteName() == 'eventmie.tags_form' ? 'active' : '' }}"
                         href="{{ route('eventmie.tags_form') }}" title="@lang('eventmie-pro::em.mytags')">
                         <span class="nav-icon"><i class="fas fa-user-tag"></i></span>
@@ -62,10 +61,10 @@
                 </li>
 
                 <li class="nav-item tooltip-custom">
-                    <a class="nav-link {{ Route::currentRouteName() == 'eventmie.myvenues.index' ? 'active' : '' }}"
-                        href="{{ route('eventmie.myvenues.index') }}" title="@lang('eventmie-pro::em.myvenues')">
-                        <span class="nav-icon"><i class="fas fa-map-location"></i></span>
-                        <span class="tooltiptext">@lang('eventmie-pro::em.myvenues')</span>
+                    <a class="nav-link {{ Route::currentRouteName() == 'eventmie.luckyDraw' ? 'active' : '' }}"
+                        href="{{ route('eventmie.luckydraw_index') }}" title="@lang('eventmie-pro::em.lucky_draw')">
+                        <span class="nav-icon"><i class="fas fa-gift"></i></span>
+                        <span class="tooltiptext">@lang('eventmie-pro::em.lucky_draw')</span>
                     </a>
                 </li>
 

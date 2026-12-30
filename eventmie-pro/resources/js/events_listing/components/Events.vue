@@ -152,7 +152,7 @@ export default {
             f_end_date       : '',
             item_count       : 2,
 
-            filter_toggle: false,
+            filter_toggle: true,
             
             // date shortucts like today, tommorrow
             shortcuts: [

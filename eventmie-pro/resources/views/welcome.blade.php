@@ -5,6 +5,23 @@
 @section('content')
     @php
         $perPage = 3;
+
+        // Quick date filters for the search card (the listing only applies a date when both are present).
+        $now = \Carbon\Carbon::now();
+        $today = $now->format('Y-m-d');
+        $tomorrow = $now->copy()->addDay()->format('Y-m-d');
+        if ($now->dayOfWeek === 0) {
+            // Sunday: still this weekend (Saturday–today).
+            $sat = $now->copy()->subDay()->format('Y-m-d');
+            $sun = $now->format('Y-m-d');
+        } else {
+            $daysUntilSat = (6 - $now->dayOfWeek + 7) % 7;
+            $sat = $now->copy()->addDays($daysUntilSat)->format('Y-m-d');
+            $sun = $now->copy()->addDays($daysUntilSat + 1)->format('Y-m-d');
+        }
+
+        // Show the honest empty state only when all home event rails are empty.
+        $hasEvents = $featured_events->isNotEmpty() || $top_selling_events->isNotEmpty() || $upcomming_events->isNotEmpty();
     @endphp
     <!--Banner slider start-->
     <section>
@@ -36,17 +53,35 @@
         <div class="row">
             <div class="col-12">
                 <div class="card border-0 p-2 search-form rounded-md-pill smooth-shadow-md mt-n5">
-                    <form type="GET" action="{{ route('eventmie.events_index') }}">
+                    <form method="GET" action="{{ route('eventmie.events_index') }}">
                         <div class="row align-items-center">
+                            <div class="col-sm">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control border-bottom border-bottom-md-0 rounded-0 border-0 form-focus-none bg-transparent" id="search" name="search" value="{{ request('search') }}" placeholder="@lang('eventmie-pro::em.search_event_by')">
+                                    <label for="search">@lang('eventmie-pro::em.search_event')</label>
+                                </div>
+                            </div>
                             <div class="col-sm">
                                 <div class="form-floating">
                                     <select
                                         class="form-select border-bottom border-bottom-md-0 rounded-0 border-0 form-focus-none bg-transparent"
                                         id="city" name="city">
                                         <option value="All">@lang('eventmie-pro::em.all')</option>
+                                        @php
+                                            $seenCityOptions = [];
+                                        @endphp
                                         @foreach ($cities as $val)
-                                            <option value="{{ $val['city'] }}">{{ $val['city'] }}, {{ $val['state'] }}
-                                            </option>
+                                            @php
+                                                $cityName = trim((string) ($val['city'] ?? ''));
+                                                $cityKey = mb_strtolower($cityName);
+                                                $stateName = trim((string) ($val['state'] ?? ''));
+                                            @endphp
+                                            @if ($cityName !== '' && !isset($seenCityOptions[$cityKey]))
+                                                @php
+                                                    $seenCityOptions[$cityKey] = true;
+                                                @endphp
+                                                <option value="{{ $cityName }}">{{ $cityName }}@if ($stateName !== ''), {{ $stateName }}@endif</option>
+                                            @endif
                                         @endforeach
                                     </select>
                                     <label for="city_select">{{ __('eventmie-pro::em.city') }}</label>
@@ -90,6 +125,31 @@
                     </form>
                 </div>
             </div>
+            <div class="col-12">
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <a class="btn btn-sm btn-outline-primary rounded-pill"
+                        href="{{ route('eventmie.events_index', ['start_date' => $today, 'end_date' => $today]) }}">@lang('eventmie-pro::em.today')</a>
+                    <a class="btn btn-sm btn-outline-primary rounded-pill"
+                        href="{{ route('eventmie.events_index', ['start_date' => $tomorrow, 'end_date' => $tomorrow]) }}">@lang('eventmie-pro::em.tomorrow')</a>
+                    <a class="btn btn-sm btn-outline-primary rounded-pill"
+                        href="{{ route('eventmie.events_index', ['start_date' => $sat, 'end_date' => $sun]) }}">@lang('eventmie-pro::em.this_weekend')</a>
+                </div>
+            </div>
+            @if (!$hasEvents)
+                <div class="col-12">
+                    <div class="card border-0 smooth-shadow-sm mt-4">
+                        <div class="card-body text-center py-5">
+                            <h3 class="mb-4">@lang('eventmie-pro::em.no_events')</h3>
+                            <div class="d-flex flex-wrap justify-content-center gap-2">
+                                <a href="{{ route('eventmie.events_index') }}"
+                                    class="btn btn-outline-primary">@lang('eventmie-pro::em.browse_events')</a>
+                                <a href="{{ route('eventmie.register_show') }}"
+                                    class="btn btn-primary">@lang('eventmie-pro::em.create_event')</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
         </div>
     </div>
 
@@ -206,7 +266,7 @@
                     @php $i = 0; @endphp
                     @foreach ($categories as $key => $item)
                         @php $i++; @endphp
-                        <div class="d-flex align-items-lg-stretch col-xl-4 col-lg-4 col-md-4 col-sm-12 col-12' }}">
+                        <div class="d-flex align-items-lg-stretch col-xl-4 col-lg-4 col-md-4 col-sm-12 col-12">
                             <div class="card w-100 border-0 overlay-bg img-hover mb-3"
                                 @php $bgimg = $item['thumb']; @endphp
                                 style="background-image: url({{ $bgimg }}); background-size: cover;">
@@ -217,7 +277,7 @@
                                 </div>
 
                                 <a class="stretched-link"
-                                    href="{{ route('eventmie.events_index', ['category' => urlencode($item['name'])]) }}"></a>
+                                    href="{{ route('eventmie.events_index', ['category' => $item['name']]) }}"></a>
                             </div>
                         </div>
                     @endforeach
@@ -228,7 +288,30 @@
     <!-- New Themes Categories END -->
 
     <!-- New Themes cities_events START-->
-    @if (!empty($cities_events))
+    @php
+        $seenCities = [];
+        $cityCards = [];
+        if (!empty($cities_events)) {
+            foreach ($cities_events as $cityEvent) {
+                $raw = trim((string) ($cityEvent->city ?? ''));
+                if ($raw === '') {
+                    continue;
+                }
+                $cityKey = mb_strtolower($raw);
+                if (isset($seenCities[$cityKey])) {
+                    continue;
+                }
+                $seenCities[$cityKey] = true;
+                $label = mb_strlen($raw) <= 3 ? mb_strtoupper($raw) : ucwords(mb_strtolower($raw));
+                $cityCards[] = [
+                    'poster' => $cityEvent->poster ?? null,
+                    'raw' => $raw,
+                    'label' => $label,
+                ];
+            }
+        }
+    @endphp
+    @if (!empty($cityCards))
         <div class="py-5 bg-primary">
             <div class="container">
                 <div class="row">
@@ -238,21 +321,25 @@
                 </div>
                 <div class="row">
                     @php $i = 0; @endphp
-                    @foreach ($cities_events as $key => $item)
-                        @php $i++; @endphp
+                    @foreach ($cityCards as $card)
+                        @php
+                            $i++;
+                            $bgimg = $card['poster'];
+                            $raw = $card['raw'];
+                            $label = $card['label'];
+                        @endphp
                         <div class="d-flex align-items-lg-stretch col-12 mb-4 {{ $i % 3 ? 'col-md-4' : 'col-md-8' }}">
                             <div class="card w-100 border-0 overlay-bg img-hover "
-                                @php $bgimg = $item->poster; @endphp
                                 style="background-image: url({{ $bgimg }}); background-size: cover;">
 
                                 <span class="single-name"></span>
                                 <div class="pt-4 ps-4 pb-18 z-1">
-                                    <h3 class="text-white mb-0">{{ $item->city }}</h3>
+                                    <h3 class="text-white mb-0">{{ $label }}</h3>
 
                                 </div>
 
                                 <a class="stretched-link"
-                                    href="{{ route('eventmie.events_index', ['search' => urlencode($item->city)]) }}"></a>
+                                    href="{{ route('eventmie.events_index', ['search' => $raw]) }}"></a>
                             </div>
                         </div>
                     @endforeach
@@ -261,44 +348,6 @@
         </div>
     @endif
     <!-- New Themes cities_events END -->
-
-    <!-- New Themes Blogs Start-->
-    @if (!empty($posts))
-        <div class="py-5 bg-light">
-            <div class="container">
-                <div class="row">
-                    <div class="col-8">
-                        <h2>@lang('eventmie-pro::em.blogs')</h2>
-                    </div>
-                    <div class="col-4">
-                        <a class="btn btn-sm text-primary mt-lg-2 {{ App::isLocale('ar') ? 'float-start' : 'float-end' }}"
-                            href="{{ route('eventmie.get_posts') }}">@lang('eventmie-pro::em.view_all') <i
-                                class="fas fa-arrow-right"></i></a>
-                    </div>
-                </div>
-                <div class="row">
-                    @foreach ($posts as $item)
-                        <div class="col-lg-4 col-md-6 col-12">
-                            <a class="text-reset"href="{{ route('eventmie.post_view', $item->slug) }}">
-                                <div class="card smooth-shadow-sm border-0 mb-4 mb-lg-0">
-                                    <div class="card-img">
-                                        <div class="back-image rounded-top"
-                                            style="background-image:url('{{ $item->image }}')"></div>
-                                    </div>
-                                    <div class="card-body ">
-                                        <h5 class="mb-0">{{ Str::limit($item->title, 35) }}</h5>
-                                        <p class="text-ms font-weight-semi-bold mb-2">
-                                            {{ Str::limit($item->excerpt, 50) }}</p>
-                                    </div>
-                                </div>
-                            </a>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        </div>
-    @endif
-    <!-- New Themes Blogs End-->
 
     <!-- Updated How It Works Section -->
     <div class="py-7 bg-light">
@@ -358,6 +407,44 @@
             </div>
         </div>
     </div>
+
+    <!-- New Themes Blogs Start-->
+    @if (!empty($posts))
+        <div class="py-5 bg-light">
+            <div class="container">
+                <div class="row">
+                    <div class="col-8">
+                        <h2>@lang('eventmie-pro::em.blogs')</h2>
+                    </div>
+                    <div class="col-4">
+                        <a class="btn btn-sm text-primary mt-lg-2 {{ App::isLocale('ar') ? 'float-start' : 'float-end' }}"
+                            href="{{ route('eventmie.get_posts') }}">@lang('eventmie-pro::em.view_all') <i
+                                class="fas fa-arrow-right"></i></a>
+                    </div>
+                </div>
+                <div class="row">
+                    @foreach ($posts as $item)
+                        <div class="col-lg-4 col-md-6 col-12">
+                            <a class="text-reset"href="{{ route('eventmie.post_view', $item->slug) }}">
+                                <div class="card smooth-shadow-sm border-0 mb-4 mb-lg-0">
+                                    <div class="card-img">
+                                        <div class="back-image rounded-top"
+                                            style="background-image:url('{{ $item->image }}')"></div>
+                                    </div>
+                                    <div class="card-body ">
+                                        <h5 class="mb-0">{{ Str::limit($item->title, 35) }}</h5>
+                                        <p class="text-ms font-weight-semi-bold mb-2">
+                                            {{ Str::limit($item->excerpt, 50) }}</p>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    @endif
+    <!-- New Themes Blogs End-->
 
 @endsection
 

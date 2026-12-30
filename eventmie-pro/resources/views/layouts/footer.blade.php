@@ -89,13 +89,20 @@
     </div>
     @endif
 
+    @php
+        $inlineLocaleCodes = ['en', 'zh_CN'];
+        $allLocales = collect(lang_selector());
+        $inlineLocales = $allLocales->filter(fn ($locale) => in_array($locale, $inlineLocaleCodes, true));
+        $moreLocales = $allLocales->reject(fn ($locale) => in_array($locale, $inlineLocaleCodes, true));
+    @endphp
+
     <div class="container">
         <div class="row mb-3">
             <div class="col-12 h-scroll">
 
                 <ul
                     class="list-group list-group-horizontal list-group-flush justify-content-lg-center justify-content-md-between m-auto">
-                    @foreach (lang_selector() as $val)
+                    @foreach ($inlineLocales as $val)
                         <li class="list-group-item bg-secondary border-0 p-1">
                             <a class="text-center col-grey px-2 text-white {{ $val == config('app.locale') ? 'active' : '' }}"
                                 href="{{ route('eventmie.change_lang', ['lang' => $val]) }}">
@@ -106,6 +113,27 @@
                 </ul>
 
             </div>
+
+            @if ($moreLocales->isNotEmpty())
+                <div class="col-12 text-center mt-2">
+                    <details class="lang-more text-white" @if ($moreLocales->contains(config('app.locale'))) open @endif>
+                        <summary class="text-white" style="cursor: pointer;">
+                            @lang('eventmie-pro::em.more')
+                        </summary>
+                        <ul
+                            class="list-group list-group-horizontal list-group-flush flex-wrap justify-content-center m-auto pt-2">
+                            @foreach ($moreLocales as $val)
+                                <li class="list-group-item bg-secondary border-0 p-1">
+                                    <a class="text-center col-grey px-2 text-white {{ $val == config('app.locale') ? 'active' : '' }}"
+                                        href="{{ route('eventmie.change_lang', ['lang' => $val]) }}">
+                                        @lang('eventmie-pro::em.lang_' . $val)
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </details>
+                </div>
+            @endif
         </div>
 
         <div class="row">

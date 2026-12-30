@@ -37,7 +37,7 @@
         var path = {!! json_encode($path, JSON_HEX_TAG) !!};
         var events_slider = false;
     </script>
-    <script type="text/javascript" src="{{ eventmie_asset('js/events_listing.js') }}"></script>
+    <script type="text/javascript" src="{{ eventmie_asset('js/events_listing.js') }}&v={{ filemtime(base_path('eventmie-pro/publishable/assets/js/events_listing.js')) }}"></script>
 
 
 @stop

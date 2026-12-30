@@ -1,6 +1,10 @@
 <template>
     <div>
         <div v-if="Object.keys(booking).length > 0">
+            <div v-if="alreadyCheckedIn" class="alert alert-danger text-center py-4" role="alert">
+                <i class="fas fa-ban fa-3x d-block mb-2"></i>
+                <h2 class="fw-bold mb-0">{{ trans('em.already_cheked_in') }}</h2>
+            </div>
             <div class="card-header py-3">
                 <h4 class="card-title mb-0 text-center h4 text-black">{{ booking.event_title }}</h4>
             </div>
@@ -39,14 +43,16 @@
                     </tr>
                 </tbody>
             </table>
-            <!-- <div v-if="booking.checked_in > 0" class="alert alert-danger"><h5><i class="fas fa-hand"></i> {{ trans('em.already_cheked_in') }}</h5></div> -->
         </div>
 
         <div v-else>
             <div class="alert alert-info"><h5><i class="fas fa-qrcode"></i> {{ trans('em.scan_ticket') }}</h5></div>
         </div>
 
-        <div class="alert alert-danger"  v-if="errorMessage != '' "><i class="fas fa-camera"></i> {{ errorMessage }}</div>
+        <div class="alert alert-danger text-center py-4" role="alert" v-if="errorMessage != '' ">
+            <i class="fas fa-triangle-exclamation fa-3x d-block mb-2"></i>
+            <h2 class="fw-bold mb-0">{{ errorMessage }}</h2>
+        </div>
 
         <qrcode-stream :camera="camera" v-if="hide_scanner <= 0" @decode="onDecode" @init="onInit"></qrcode-stream>
         
@@ -79,11 +85,44 @@ export default {
         }
     },
 
+    computed: {
+        alreadyCheckedIn() {
+            const booking = this.booking || {};
+            const attendees = Array.isArray(booking.attendees) ? booking.attendees : [];
+            const firstAttendee = attendees.length > 0 ? attendees[0] : null;
+
+            // For attendee-based tickets the check-in button targets the first attendee.
+            if (firstAttendee) {
+                return Number(firstAttendee.checked_in) > 0;
+            }
+
+            // Bulk orders have no attendee row; only a fully checked-in order is a duplicate.
+            const quantity = Number(booking.quantity) || 0;
+            return quantity > 0 && Number(booking.checked_in) >= quantity;
+        },
+    },
+
     methods: {
         onDecode(content) {
-            this.decodedContent = JSON.parse(content);  
-            if(Object.keys(this.decodedContent).length > 0)
+            let decoded = null;
+            try {
+                decoded = JSON.parse(content);
+            } catch (e) {
+                this.booking = [];
+                this.camera = 'off';
+                this.errorMessage = trans('em.ticket') + ' ' + trans('em.not_found');
+                let _this = this;
+                setTimeout(() => {
+                    _this.camera = 'auto';
+                }, 2000);
+                return;
+            }
+
+            if(decoded && Object.keys(decoded).length > 0) {
+                this.decodedContent = decoded;
+                this.errorMessage = '';
                 this.getBooking();
+            }
         },
 
         getBooking() {
@@ -95,20 +134,26 @@ export default {
             axios.post(post_url, post_data)
             .then(res => {
                 this.booking   = res.data.booking;
-                
+                this.errorMessage = '';
+
                 this.VerifyTicket();
             })
             .catch(error => {
             
                 this.camera = 'off';
+                this.booking = [];
                 let serrors = Vue.helpers.axiosErrors(error);
-                if (serrors.length) {
-                    this.serverValidate(serrors);
+                if (Array.isArray(serrors) && serrors.length) {
+                    this.errorMessage = serrors.map(function (item) {
+                        return item.msg;
+                    }).join(' ');
+                } else {
+                    this.errorMessage = trans('em.ticket') + ' ' + trans('em.not_found');
                 }
                 let _this = this;
                 setTimeout(()=> {
                     _this.camera = 'auto';
-                },2000);
+                },3000);
             });
         },
 
@@ -135,30 +180,32 @@ export default {
 
         // verify ticket after qr code scanner
         VerifyTicket() {
-            document.getElementById("booking_id").value                 = this.booking.id; 
-            document.getElementById("order_number").value               = this.booking.order_number; 
+            const booking = this.booking || {};
+            const attendees = Array.isArray(booking.attendees) ? booking.attendees : [];
+            const firstAttendee = attendees.length > 0 ? attendees[0] : null;
+            const isDuplicate = this.alreadyCheckedIn;
+
+            document.getElementById("booking_id").value                 = booking.id;
+            document.getElementById("order_number").value               = booking.order_number;
             document.getElementById('check_in_button').style.display    = 'block';
 
             this.hide_scanner = 1;
 
-            if(this.booking.is_bulk == 0)
+            if(booking.is_bulk == 0)
             {
                 document.getElementById("attendee").style.display  =  'block';
-                document.getElementById("attendee_id").value      =  this.booking.attendees[0].id;
-                document.getElementById("attendee_name").value    =  this.booking.attendees[0].name;
-            
-                document.getElementById("attendee_id").disabled   =  this.booking.attendees[0].checked_in > 0 ? true : false;
-            }
-            document.getElementById("check_in_button").disabled   =  this.booking.attendees[0].checked_in > 0 ? true : false;
+                document.getElementById("attendee_id").value      =  firstAttendee ? firstAttendee.id : '';
+                document.getElementById("attendee_name").value    =  firstAttendee ? firstAttendee.name : '';
 
-            document.getElementById("scan_info").style.display  =  this.booking.attendees[0].checked_in > 0 ? 'block' : 'none';
+                document.getElementById("attendee_id").disabled   =  firstAttendee ? firstAttendee.checked_in > 0 : false;
+            }
+            document.getElementById("check_in_button").disabled   =  isDuplicate;
 
         },
 
     },
 
     mounted() {
-        document.getElementById("scan_info").style.display  =  'none';
         document.getElementById("attendee").style.display  =  'none';
           // 2-un-comment-when-testing
         // this.getBookingTesting();

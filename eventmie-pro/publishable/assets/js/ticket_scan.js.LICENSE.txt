@@ -37,4 +37,4 @@
 
 //! moment.js locale configuration
 
-//! version : 0.5.43
+//! version : 0.5.48

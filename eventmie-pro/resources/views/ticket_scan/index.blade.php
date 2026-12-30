@@ -73,5 +73,5 @@
 @endsection
 
 @section('javascript')
-    <script type="text/javascript" src="{{ eventmie_asset('js/ticket_scan.js') }}"></script>
+    <script type="text/javascript" src="{{ eventmie_asset('js/ticket_scan.js') }}&v={{ filemtime(base_path('eventmie-pro/publishable/assets/js/ticket_scan.js')) }}"></script>
 @stop

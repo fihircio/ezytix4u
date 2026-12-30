@@ -10,6 +10,21 @@
 
 @section('content')
 
+    @php
+        // When: non-repetitive events show start/end date + time; repetitive events show a date range.
+        if ($event->repetitive) {
+            $event_when_start = userTimezone($event->start_date . ' ' . $event->start_time, 'Y-m-d H:i:s', format_carbon_date(true));
+            $event_when_end = userTimezone($event->start_date . ' ' . $event->start_time, 'Y-m-d H:i:s', 'Y-m-d') <=
+                userTimezone($event->end_date . ' ' . $event->end_time, 'Y-m-d H:i:s', 'Y-m-d')
+                ? userTimezone($event->end_date . ' ' . $event->end_time, 'Y-m-d H:i:s', format_carbon_date(true))
+                : $event_when_start;
+        } else {
+            $event_when_start = userTimezone($event->start_date . ' ' . $event->start_time, 'Y-m-d H:i:s', format_carbon_date(false));
+            $event_when_end = userTimezone($event->end_date . ' ' . $event->end_time, 'Y-m-d H:i:s', format_carbon_date(false));
+        }
+        $event_when_has_end = $event_when_end !== $event_when_start;
+    @endphp
+
     <!--Cover-->
     <section>
         <div class="container-fluid p-0">
@@ -29,7 +44,25 @@
                             <!-- listing detail head -->
                             <div class="card-body p-4 py-3">
                                 <h2 class="mb-2">{{ $event['title'] }}</h2>
-                                <p class="mb-4 fs-8">{{ $event['excerpt'] }}</p>
+                                <p class="mb-3 fs-8">{{ $event['excerpt'] }}</p>
+                                <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3 small text-muted mb-3">
+                                    <span class="d-inline-flex align-items-center">
+                                        <i class="fas fa-calendar-day text-primary me-2"></i>
+                                        <span>
+                                            @if ($event->repetitive)
+                                                {{ $event_when_start }}@if ($event_when_has_end) – {{ $event_when_end }}@endif
+                                            @else
+                                                {{ $event_when_start }} {{ showTimezone() }}@if ($event_when_has_end) – {{ $event_when_end }} {{ showTimezone() }}@endif
+                                            @endif
+                                        </span>
+                                    </span>
+                                    @if (!empty($event->venue) || !empty($event->city))
+                                        <span class="d-inline-flex align-items-center">
+                                            <i class="fas fa-location-dot text-primary me-2"></i>
+                                            <span>{{ $event->venue }}@if (!empty($event->venue) && !empty($event->city)), @endif{{ $event->city }}</span>
+                                        </span>
+                                    @endif
+                                </div>
                                 <p class="fs-6 mb-2">
                                     @if (!empty($event['online_location']))
                                         <span class="badge bg-info text-white"><i class="fas fa-signal"></i>&nbsp;
@@ -359,53 +392,53 @@
                             </div>
                         </div>
 
-                        <!-- card-->
-                       <!--  <div class="card  mb-4">
+                        <!-- When -->
+                        <div class="card mb-4">
                             <div class="card-body">
-                                <h4 class="mb-2 fw-bold">@lang('eventmie-pro::em.when')</h4>
-
-
-                                @if (!$event->repetitive)
-                                    <p>
-                                        {{ userTimezone($event->start_date . ' ' . $event->start_time, 'Y-m-d H:i:s', format_carbon_date(false)) }}
-
-                                        {{ showTimezone() }}
-
-                                        -
-
-                                        {{ userTimezone($event->end_date . ' ' . $event->end_time, 'Y-m-d H:i:s', format_carbon_date(false)) }}
-
-                                        {{ showTimezone() }}
-                                    </p>
-                                @else
-                                    <p>
-                                        {{ userTimezone($event->start_date . ' ' . $event->start_time, 'Y-m-d H:i:s', format_carbon_date(true)) }}
-
-                                        -
-
-                                        {{ userTimezone($event->start_date . ' ' . $event->start_time, 'Y-m-d H:i:s', 'Y-m-d') <= userTimezone($event->end_date . ' ' . $event->end_time, 'Y-m-d H:i:s', 'Y-m-d') ? userTimezone($event->end_date . ' ' . $event->end_time, 'Y-m-d H:i:s', format_carbon_date(true)) : userTimezone($event->start_date . ' ' . $event->start_time, 'Y-m-d H:i:s', format_carbon_date(true)) }}
-
-                                    </p>
-                                @endif
-
+                                <h4 class="mb-4 fw-bold">@lang('eventmie-pro::em.when')</h4>
+                                <p class="mb-0">
+                                    @if ($event->repetitive)
+                                        {{ $event_when_start }}@if ($event_when_has_end) – {{ $event_when_end }}@endif
+                                    @else
+                                        {{ $event_when_start }} {{ showTimezone() }}@if ($event_when_has_end) – {{ $event_when_end }} {{ showTimezone() }}@endif
+                                    @endif
+                                </p>
                             </div>
-                        </div>-->
-                         <!-- Organiser Section -->
-                      <!--  <div class="card mb-4">
+                        </div>
+
+                        <!-- Organiser -->
+                        <div class="card mb-4">
                             <div class="card-body">
-                                <h4 class="mb-2 fw-bold">Organiser</h4>
+                                <h4 class="mb-2 fw-bold">@lang('eventmie-pro::em.organiser')</h4>
                                 <div class="d-flex align-items-center">
-                                    <img src="{{ $event->organiser_image }}" alt="Organiser Image" class="rounded-circle" width="50" height="50">
-                                    <p class="mb-0 ms-3">{{ $event->organiser }}</p>
+                                    @if (!empty($event->organiser_image))
+                                        <img src="{{ $event->organiser_image }}" alt="{{ $event->organiser }}" class="rounded-circle" width="50" height="50" style="object-fit: cover;">
+                                    @else
+                                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0 fw-bold fs-5"
+                                            style="width: 50px; height: 50px;" aria-hidden="true">
+                                            {{ mb_strtoupper(mb_substr($event->organiser ?: 'O', 0, 1)) }}
+                                        </div>
+                                    @endif
+                                    <p class="mb-0 ms-3">{{ $event->organiser ?: __('eventmie-pro::em.organiser') }}</p>
                                 </div>
-                            </div>-->
-                        </div>                       
+                            </div>
+                        </div>
                     </div>
                     {{-- Event Start Date End --}}
                 </div>
             </div>
         </div>
 
+        @if (!$ended)
+            <!-- Sticky mobile CTA -->
+            <div class="d-lg-none position-fixed bottom-0 start-0 end-0 bg-white border-top shadow-sm p-2 px-3" style="z-index: 1030;">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                    <span class="fw-semibold text-truncate" style="min-width: 0;">{{ $event->title }}</span>
+                    <a href="#buy-tickets" class="btn btn-primary flex-shrink-0"><i class="fas fa-ticket-alt"></i> @lang('eventmie-pro::em.get_tickets')</a>
+                </div>
+            </div>
+            <div class="d-lg-none" style="height: 72px;"></div>
+        @endif
     </section>
     <!--ABOUT END-->
 @endsection
@@ -415,5 +448,5 @@
         var google_map_key = {!! json_encode($google_map_key) !!};
     </script>
     <script src="https://cdn.jsdelivr.net/npm/v-mask/dist/v-mask.min.js"></script>
-    <script type="text/javascript" src="{{ eventmie_asset('js/events_show.js') }}"></script>
+    <script type="text/javascript" src="{{ eventmie_asset('js/events_show.js') }}&v={{ filemtime(base_path('eventmie-pro/publishable/assets/js/events_show.js')) }}"></script>
 @stop
