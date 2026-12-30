@@ -9,7 +9,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
-use App\Notifications\MailNotification;
+use Classiebit\Eventmie\Notifications\MailNotification;
 use App\Mail\RegisterMail;
 use App\Mail\EditBookingMail;
 use App\Mail\EventMail;

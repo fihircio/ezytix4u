@@ -29,8 +29,12 @@ class OBookingsController extends Controller
         // language change
         $this->middleware('common');
     
-        $this->middleware(['admin','organiser'])->except(['organiser_bookings_show', 'delete_booking', 
+        $this->middleware(['admin','organiser'])->except(['organiser_bookings_show', 'delete_booking',
         'get_customers']);
+
+        // customer lookup (used by the organiser/admin customer picker on the event page):
+        // signed-in organisers/admins only — was reachable unauthenticated
+        $this->middleware('organiser')->only(['get_customers']);
 
         $this->event        = new Event;
         $this->ticket       = new Ticket;

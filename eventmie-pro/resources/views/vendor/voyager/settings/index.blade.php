@@ -439,8 +439,6 @@
                                             <option value="sandbox" {{ $setting->value == 'sandbox' ? 'selected' : '' }}>Sandbox</option>
                                             <option value="production" {{ $setting->value == 'production' ? 'selected' : '' }}>Production</option>
                                         </select>
-                                        <button type="button" class="btn btn-sm btn-info mt-2" id="test-chipin-connection">Test Connection</button>
-                                        <div id="chipin-connection-result" class="mt-2"></div>
                                     @endif
 
                                     <?php $options = json_decode($setting->details); ?>
@@ -607,37 +605,6 @@
                 $(this).closest('form').submit();
             });
 
-            // Test Chipin Connection
-            $('#test-chipin-connection').click(function() {
-                var button = $(this);
-                var resultDiv = $('#chipin-connection-result');
-                
-                button.prop('disabled', true).html('Testing...');
-                resultDiv.html('<div class="alert alert-info">Testing connection to Chipin API...</div>');
-                
-                $.ajax({
-                    url: '{{ route("voyager.settings.test_chipin_connection") }}',
-                    type: 'POST',
-                    data: {
-                        _token: '{{ csrf_token() }}',
-                        chipin_brand_id: $('input[name="apps.chipin_brand_id"]').val(),
-                        chipin_api_key: $('input[name="apps.chipin_api_key"]').val(),
-                        chipin_environment: $('select[name="apps.chipin_environment"]').val()
-                    },
-                    success: function(response) {
-                        if (response.success) {
-                            resultDiv.html('<div class="alert alert-success">Connection successful! Chipin API is working correctly.</div>');
-                        } else {
-                            resultDiv.html('<div class="alert alert-danger">Connection failed: ' + response.message + '</div>');
-                        }
-                        button.prop('disabled', false).html('Test Connection');
-                    },
-                    error: function(xhr) {
-                        resultDiv.html('<div class="alert alert-danger">Error: ' + (xhr.responseJSON ? xhr.responseJSON.message : 'Unknown error occurred') + '</div>');
-                        button.prop('disabled', false).html('Test Connection');
-                    }
-                });
-            });
         });
     </script>
     <script type="text/javascript">

@@ -684,7 +684,7 @@ class BookingsController extends Controller
             if(Auth::user()->hasRole('admin'))
                 $url = route('voyager.bookings.index');
 
-            if(!empty($request->is_bulk))
+            if(!empty($request->is_bulk) && \Route::has('voyager.bookings.bulk_bookings'))
                 $url = route('voyager.bookings.bulk_bookings');
 
             return response([

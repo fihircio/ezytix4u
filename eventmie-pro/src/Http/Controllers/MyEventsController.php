@@ -978,6 +978,12 @@ class MyEventsController extends Controller
         {
             return error('access denied!', Response::HTTP_BAD_REQUEST );
         }
+
+        // only the event owner (or an admin) may export its attendees
+        if(!Auth::user()->hasRole('admin') && $event->user_id != Auth::id())
+        {
+            return error('access denied!', Response::HTTP_FORBIDDEN );
+        }
         
         $params   = [
             'event_id' => $event->id,
@@ -1608,6 +1614,12 @@ class MyEventsController extends Controller
              
          ]);
  
+         // only the event owner (or an admin) may delete its seating chart
+         if(!Auth::user()->hasRole('admin') && !$this->event->get_user_event($request->event_id, Auth::id()))
+         {
+             return error('access denied!', Response::HTTP_FORBIDDEN );
+         }
+
          $params = [
              'seatingchart_image' => null, 
          ];

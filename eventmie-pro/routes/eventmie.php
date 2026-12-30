@@ -66,8 +66,8 @@ Route::get('/lang/{lang?}', $namespace.'\EventmieController@change_lang')->name(
 // Package Asset
 Route::get('frontend-assets', $namespace.'\EventmieController@assets')->name('eventmie.eventmie_assets');
 
-// AI Generation - moved to top level for better accessibility
-Route::post('/ai/generate', [AiController::class, 'generate'])->name('eventmie.ai_generate');
+// AI Generation - moved to top level for better accessibility (signed-in users only)
+Route::post('/ai/generate', [AiController::class, 'generate'])->name('eventmie.ai_generate')->middleware('auth');
 
 /* Auth */
 // Auth::routes() registered laravel/ui routes pointing at App\Http\Controllers\Auth\*, which
@@ -120,9 +120,6 @@ Route::group([
         ->route("voyager.dashboard")
         ->send();
     })->name('voyager.menus.index');
-
-    // Chipin Settings Test Connection
-    Route::post('settings/test-chipin-connection', "$settingsController@testConnection")->name('voyager.settings.test_chipin_connection');
 
    
 });
@@ -285,29 +282,10 @@ Route::get('/home', function() {
         Route::get('/signup-first', "$controller@signup_first")->name('signup_first');
 
         // API
-        Route::post('/api/get_tickets', "$controller@get_tickets")->name('bookings_get_tickets');
         Route::post('/api/book_tickets', "$controller@book_tickets")->name('bookings_book_tickets');
 
-         /* Override Voyager bulk bookings Routes */
-         Route::get('/bookings/bulk', "$controller@bulk_bookings")->name('bookings.bulk_bookings');  
-
-         /* Override Voyager bulk bookings Routes */
-         Route::get('/bookings/bulk/edit/{id}', "$controller@bulk_bookings_edit")->name('bookings.bulk_edit');  
- 
-         /* Override Voyager bulk bookings Routes */
-         Route::put('/bookings/bulk/update/{id}', "$controller@bulk_bookings_update")->name('bookings.bulk_update');  
-         
-         /* Override Voyager bulk bookings Routes */
-         Route::get('/bookings/bulk/delete/{id}', "$controller@bulk_bookings_delete")->name('bookings.bulk_delete'); 
-         
-         /* Override Voyager bulk bookings Routes */
-         Route::get('/bookings/bulk/show/{id}', "$controller@bulk_bookings_show")->name('bookings.bulk_show'); 
- 
-         /* Override Voyager bulk bookings Routes */
+         /* Bulk ticket zip is the only bulk handler that exists (admin-only in the controller). */
          Route::get('/bookings/bulk/zip/{ticket_id}/{bulk_code}', $namespace."\DownloadsController@create_bulk_zip")->name('bookings.bulk_zip');
-         
-         /* Override Voyager bulk bookings Routes */
-         Route::get('/bookings/bulk/export/{ticket_id}/{bulk_code}', "$controller@bulk_export_attendees")->name('bookings.bulk_export');
     });
     
     /* My Bookings (customers) */
@@ -523,9 +501,9 @@ Route::get('/home', function() {
         
     });
         
-    /* Commission */
-    Route::post('/commission/update', $namespace.'\Voyager\CommissionsController@commission_update')->name('commission_update');
-    Route::post('/commission/settlement_update', $namespace.'\Voyager\CommissionsController@settlement_update')->name('settlement_update');
+    /* Commission (back-office: requires Voyager admin auth) */
+    Route::post('/commission/update', $namespace.'\Voyager\CommissionsController@commission_update')->name('commission_update')->middleware('admin.user');
+    Route::post('/commission/settlement_update', $namespace.'\Voyager\CommissionsController@settlement_update')->name('settlement_update')->middleware('admin.user');
 
     /* QrCode Scanner */
     Route::prefix('/dashboard/ticket-scan')->group(function () use ($namespace)  {

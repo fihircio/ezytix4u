@@ -6,6 +6,8 @@ use Illuminate\Http\Response;
 use Classiebit\Eventmie\Models\Seat;
 use Carbon\Carbon;
 use Classiebit\Eventmie\Models\Ticket;
+use Classiebit\Eventmie\Models\Event;
+use Illuminate\Support\Facades\Auth;
 
 
 class SeatsController extends Controller
@@ -45,6 +47,15 @@ class SeatsController extends Controller
             'seat_names.*'   => 'required', 
 
         ]);
+
+        // ownership: only the event owner (or admin) may edit its seats,
+        // and the ticket must belong to that event
+        $event  = Event::where(['id' => $request->event_id, 'user_id' => Auth::id()])->first();
+        $ticket = Ticket::where(['id' => $request->ticket_id, 'event_id' => $request->event_id])->first();
+        if ((empty($event) && !Auth::user()->hasRole('admin')) || empty($ticket))
+        {
+            return response()->json(['status' => false, 'error' => __('eventmie-pro::em.unauthorized')], Response::HTTP_FORBIDDEN);
+        }
 
         $params      = [];
         $coordinates = $request->coordinates;
