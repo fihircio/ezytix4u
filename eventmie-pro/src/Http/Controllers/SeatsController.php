@@ -126,13 +126,17 @@ class SeatsController extends Controller
             'ticket_id'      => 'required|numeric|gt:0',
         ]);
 
+        // ownership: only the event owner (or admin) may delete seats
+        if (!$this->canManageTicket($request->ticket_id))
+            return $this->unauthorizedJson();
+
        $seat = Seat::with(['attendees'])->where(['id'=> $request->seat_id])->first();
         
        if(empty($seat))
             return response()->json(['status' => false, 'error' => __('eventmie-pro::em.seat_not_found')]);
 
-        // ownership: only the event owner (or admin) may delete seats, and the seat must belong to the ticket
-        if ($seat->ticket_id != $request->ticket_id || !$this->canManageTicket($request->ticket_id))
+        // the seat must belong to the ticket
+        if ($seat->ticket_id != $request->ticket_id)
             return $this->unauthorizedJson();
             
         // seat will be not deleted if have bookings
