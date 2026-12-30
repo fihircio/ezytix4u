@@ -9,7 +9,7 @@ class VoyagerDatabaseController extends BaseVoyagerDatabaseController
     public function __construct()
     {
         // disable modification when not in package development mode
-        if (!config('voyager.pkg_dev_mode')) 
+        if (!config('voyager.pkg_dev_mode') && !app()->runningInConsole())
         {
             return redirect()
             ->route("voyager.events.index")
