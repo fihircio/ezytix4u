@@ -30,7 +30,7 @@ class CommissionsController extends VoyagerBaseController
         // disable modification functions that are not managed from admin panel
         $route_name     = "voyager.commissions";
         $enable_routes = ["$route_name.index", "$route_name.destroy", "$route_name.show", "$route_name.update", "$route_name.edit", "eventmie.commission_update", "eventmie.settlement_update"];
-        if(\Route::current() !== null && ! in_array(\Route::current()->getName(), $enable_routes))
+        if(!app()->runningInConsole() && \Route::current() !== null && ! in_array(\Route::current()->getName(), $enable_routes))
         {
             return redirect()->route('voyager.commissions.index')->send();
         }

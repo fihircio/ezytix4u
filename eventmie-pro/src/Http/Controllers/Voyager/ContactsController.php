@@ -41,7 +41,7 @@ class ContactsController extends VoyagerBaseController
             "$route_name.show", 
             "$route_name.destroy",
         ];
-        if(\Route::current() !== null && ! in_array(\Route::current()->getName(), $enable_routes))
+        if(!app()->runningInConsole() && \Route::current() !== null && ! in_array(\Route::current()->getName(), $enable_routes))
         {
             return redirect()->route('voyager.contacts.index')->send();
         }

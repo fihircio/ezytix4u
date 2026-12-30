@@ -46,7 +46,7 @@ class BookingsController extends VoyagerBaseController
             "$route_name.bulk_show",
             "$route_name.bulk_export"
         ];
-        if(\Route::current() !== null && ! in_array(\Route::current()->getName(), $enable_routes))
+        if(!app()->runningInConsole() && \Route::current() !== null && ! in_array(\Route::current()->getName(), $enable_routes))
         {
             return redirect()->route('voyager.bookings.index')->send();
         }
